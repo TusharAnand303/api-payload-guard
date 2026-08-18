@@ -11,6 +11,14 @@
       "import": "./dist/index.js"
     }
   },
+  "repository": {
+  "type": "git",
+  "url": "git+https://github.com/tusharanand303/api-payload-guard.git"
+  },
+  "homepage": "https://github.com/tusharanand303/api-payload-guard#readme",
+  "bugs": {
+    "url": "https://github.com/tusharanand303/api-payload-guard/issues"
+  },
   "files": [
     "dist"
   ],
