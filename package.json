@@ -1,0 +1,47 @@
+{
+  "name": "api-payload-guard",
+  "version": "1.0.1",
+  "description": "A lightweight dependency-free guard for validating and protecting API payloads.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test tests/*.test.mjs",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "keywords": [
+    "api",
+    "validation",
+    "payload",
+    "api-validation",
+    "payload-validation",
+    "request-validation",
+    "security",
+    "validator",
+    "typescript",
+    "nodejs",
+    "express"
+  ],
+  "author": "Tushar Anand",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}
+
