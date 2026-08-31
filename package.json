@@ -1,44 +1,60 @@
 {
   "name": "api-payload-guard",
-  "version": "1.0.1",
-  "description": "A lightweight dependency-free guard for validating and protecting API payloads.",
+  "version": "1.1.0",
+  "description": "Zero-dependency TypeScript API payload validator with nested schemas, sanitization, coercion, structured errors, and type inference.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
   },
+  "sideEffects": false,
   "repository": {
-  "type": "git",
-  "url": "git+https://github.com/tusharanand303/api-payload-guard.git"
+    "type": "git",
+    "url": "git+https://github.com/tusharanand303/api-payload-guard.git"
   },
   "homepage": "https://github.com/tusharanand303/api-payload-guard#readme",
   "bugs": {
     "url": "https://github.com/tusharanand303/api-payload-guard/issues"
   },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "tsc",
-    "test": "node --test tests/*.test.mjs",
-    "prepublishOnly": "npm run build && npm test"
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && npm run test:unit && npm run test:types",
+    "test:unit": "node --test tests/*.test.mjs",
+    "test:types": "tsc -p tsconfig.tests.json",
+    "prepack": "npm test"
   },
   "keywords": [
     "api",
-    "validation",
     "payload",
+    "validation",
+    "validator",
+    "schema",
+    "schema-validation",
     "api-validation",
     "payload-validation",
     "request-validation",
+    "input-validation",
+    "data-validation",
+    "sanitization",
+    "payload-sanitization",
     "security",
-    "validator",
     "typescript",
+    "type-inference",
     "nodejs",
-    "express"
+    "express",
+    "rest-api",
+    "webhook",
+    "zero-dependency"
   ],
   "author": "Tushar Anand",
   "license": "MIT",
@@ -52,4 +68,3 @@
     "typescript": "^7.0.2"
   }
 }
-

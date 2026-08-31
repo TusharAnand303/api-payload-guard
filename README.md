@@ -1,751 +1,358 @@
-# 🛡️ api-payload-guard
+# api-payload-guard
 
-> A lightweight, dependency-free TypeScript utility for validating and protecting API payloads before they reach your application logic.
+Zero-dependency API payload validation for Node.js and TypeScript. Validate nested request bodies, sanitize unknown fields, normalize input, and return predictable errors without adding a large schema library.
 
 [![npm version](https://img.shields.io/npm/v/api-payload-guard.svg)](https://www.npmjs.com/package/api-payload-guard)
 [![npm downloads](https://img.shields.io/npm/dm/api-payload-guard.svg)](https://www.npmjs.com/package/api-payload-guard)
-[![license](https://img.shields.io/npm/l/api-payload-guard.svg)](https://www.npmjs.com/package/api-payload-guard)
-[![TypeScript](https://img.shields.io/badge/TypeScript-Ready-blue.svg)](https://www.typescriptlang.org/)
+[![CI](https://github.com/tusharanand303/api-payload-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/tusharanand303/api-payload-guard/actions/workflows/ci.yml)
+[![license](https://img.shields.io/npm/l/api-payload-guard.svg)](./LICENSE)
 
----
+## Why use it?
 
-## 📖 What is `api-payload-guard`?
+- Zero runtime dependencies
+- Nested object and array validation with precise paths such as `profile.address.zip`
+- String, number, integer, boolean, array, object, null, and any types
+- Length, range, pattern, enum, format, and collection constraints
+- Email, URL, UUID, ISO date, and ISO datetime formats
+- Unknown-field reject, strip, or preserve modes
+- Safe opt-in coercion, defaults, normalization, transforms, and custom validators
+- Prototype-pollution key protection and recursion limits
+- Structured errors with custom or localized messages
+- TypeScript inference from schemas
+- Reusable compiled guards and assertion-style validation
+- ESM support for Node.js 18 and newer
 
-`api-payload-guard` is a small and simple utility that validates incoming API payloads against a schema.
-
-It helps protect your application from:
-
-* ❌ Missing required fields
-* ❌ Incorrect data types
-* ❌ Unexpected properties
-* ❌ Invalid payload structures
-* ❌ Unwanted data reaching your application logic
-
-Instead of blindly trusting incoming request data:
-
-```js
-const user = await User.create(req.body);
-```
-
-you can validate it first:
-
-```js
-const result = guardPayload(req.body, schema);
-
-if (!result.valid) {
-  return res.status(400).json({
-    errors: result.errors
-  });
-}
-
-const user = await User.create(result.data);
-```
-
----
-
-## 🎯 Why use it?
-
-APIs receive data from many different sources:
-
-* 🌐 Web applications
-* 📱 Mobile applications
-* 🔗 Third-party integrations
-* 🤖 Automated clients
-* 🧪 API testing tools
-* 🪝 Webhooks
-
-You should never assume that incoming data has the structure your application expects.
-
-For example, your API might expect:
-
-```json
-{
-  "name": "John Doe",
-  "email": "john@example.com",
-  "age": 25
-}
-```
-
-But receive:
-
-```json
-{
-  "name": 123,
-  "email": "john@example.com",
-  "age": "25",
-  "isAdmin": true
-}
-```
-
-`api-payload-guard` catches these problems before the payload reaches your business logic.
-
----
-
-## 🔄 How It Works
-
-```text
-📱 Client
-   │
-   ▼
-📦 Incoming Payload
-   │
-   ▼
-🛡️ api-payload-guard
-   │
-   ├── ✅ Required fields
-   ├── 🔍 Type checking
-   ├── 🚫 Unknown fields
-   └── 📋 Structured errors
-   │
-   ▼
-✅ Validated Payload
-   │
-   ▼
-⚙️ Application Logic
-   │
-   ▼
-🗄️ Database / Service
-```
-
----
-
-## ✨ Features
-
-* 🪶 **Lightweight** — small package with a focused purpose
-* 📦 **Zero runtime dependencies**
-* ✅ **Required field validation**
-* 🔍 **Type validation**
-* 🚫 **Unknown field protection**
-* 📋 **Structured validation errors**
-* 💙 **Written in TypeScript**
-* 🧠 **TypeScript declarations included**
-* 🟢 **Node.js ready**
-* 🚀 **Easy Express integration**
-* 🧩 **Simple schema syntax**
-* 🔐 **Designed for API boundary protection**
-
----
-
-## 📦 Installation
-
-Install with npm:
+## Install
 
 ```bash
 npm install api-payload-guard
 ```
 
-Then import it:
+## Quick start
 
 ```js
-import { guardPayload } from "api-payload-guard";
-```
+import { defineSchema, guardPayload } from "api-payload-guard";
 
----
-
-# 🚀 Quick Start
-
-Define the structure your API expects:
-
-```js
-import { guardPayload } from "api-payload-guard";
-
-const schema = {
-  name: {
-    type: "string",
-    required: true
-  },
-
+const createUserSchema = defineSchema({
   email: {
     type: "string",
-    required: true
+    required: true,
+    trim: true,
+    lowercase: true,
+    format: "email"
   },
-
   age: {
-    type: "number",
-    required: true
-  }
-};
-
-const payload = {
-  name: "John Doe",
-  email: "john@example.com",
-  age: 25
-};
-
-const result = guardPayload(payload, schema);
-
-console.log(result);
-```
-
-### ✅ Successful Result
-
-```js
-{
-  valid: true,
-  data: {
-    name: "John Doe",
-    email: "john@example.com",
-    age: 25
+    type: "integer",
+    min: 13,
+    max: 120
   },
-  errors: []
-}
-```
-
----
-
-# ❌ Invalid Payload Example
-
-Suppose the API receives:
-
-```js
-const payload = {
-  name: 123,
-  email: "john@example.com",
-  age: "25",
-  isAdmin: true
-};
-```
-
-Validate it:
-
-```js
-const result = guardPayload(payload, schema);
-```
-
-The guard returns:
-
-```js
-{
-  valid: false,
-  data: null,
-  errors: [
-    {
-      field: "name",
-      code: "INVALID_TYPE",
-      expected: "string",
-      received: "number",
-      message: "name must be a string"
-    },
-    {
-      field: "age",
-      code: "INVALID_TYPE",
-      expected: "number",
-      received: "string",
-      message: "age must be a number"
-    },
-    {
-      field: "isAdmin",
-      code: "UNKNOWN_FIELD",
-      message: "isAdmin is not allowed"
-    }
-  ]
-}
-```
-
-Your application can now reject the request instead of processing unexpected data.
-
----
-
-# 🧩 Creating a Schema
-
-A schema describes which fields your API accepts.
-
-```js
-const schema = {
-  username: {
+  role: {
     type: "string",
-    required: true
+    enum: ["user", "admin"]
   },
-
-  age: {
-    type: "number"
-  },
-
-  active: {
-    type: "boolean"
-  },
-
-  tags: {
-    type: "array"
-  },
-
   profile: {
-    type: "object"
-  }
-};
-```
-
-Fields without:
-
-```js
-required: true
-```
-
-are optional.
-
----
-
-# 🔍 Supported Types
-
-| Type         | Example                  |
-| ------------ | ------------------------ |
-| 📝 `string`  | `"John Doe"`             |
-| 🔢 `number`  | `25`                     |
-| ☑️ `boolean` | `true`                   |
-| 📚 `array`   | `["node", "typescript"]` |
-| 📦 `object`  | `{ role: "user" }`       |
-
----
-
-# ✅ Required Field Validation
-
-Use:
-
-```js
-required: true
-```
-
-when a field must exist.
-
-Example:
-
-```js
-const schema = {
-  email: {
-    type: "string",
-    required: true
-  }
-};
-```
-
-Now validate:
-
-```js
-const result = guardPayload({}, schema);
-```
-
-Because `email` is missing:
-
-```js
-{
-  valid: false,
-  data: null,
-  errors: [
-    {
-      field: "email",
-      code: "REQUIRED_FIELD",
-      message: "email is required"
+    type: "object",
+    schema: {
+      displayName: { type: "string", minLength: 2, maxLength: 50 },
+      website: { type: "string", format: "url", nullable: true }
     }
-  ]
-}
-```
-
----
-
-# 🔍 Type Validation
-
-The guard checks whether values match their expected types.
-
-Schema:
-
-```js
-const schema = {
-  age: {
-    type: "number",
-    required: true
-  }
-};
-```
-
-Invalid payload:
-
-```js
-const payload = {
-  age: "25"
-};
-```
-
-Result:
-
-```js
-{
-  valid: false,
-  data: null,
-  errors: [
-    {
-      field: "age",
-      code: "INVALID_TYPE",
-      expected: "number",
-      received: "string",
-      message: "age must be a number"
-    }
-  ]
-}
-```
-
----
-
-# 🚫 Unknown Field Protection
-
-Unexpected properties are rejected automatically.
-
-Suppose your schema only allows:
-
-```js
-const schema = {
-  username: {
-    type: "string",
-    required: true
-  }
-};
-```
-
-But someone sends:
-
-```js
-const payload = {
-  username: "john_doe",
-  isAdmin: true
-};
-```
-
-`isAdmin` isn't defined in your schema.
-
-The guard reports:
-
-```js
-{
-  field: "isAdmin",
-  code: "UNKNOWN_FIELD",
-  message: "isAdmin is not allowed"
-}
-```
-
-This helps prevent unexpected properties from silently entering your application.
-
----
-
-# 🚀 Express Integration
-
-`api-payload-guard` can be used directly inside an Express route.
-
-Install dependencies:
-
-```bash
-npm install express api-payload-guard
-```
-
-Example:
-
-```js
-import express from "express";
-import { guardPayload } from "api-payload-guard";
-
-const app = express();
-
-app.use(express.json());
-
-const userSchema = {
-  name: {
-    type: "string",
-    required: true
   },
-
-  email: {
-    type: "string",
-    required: true
+  tags: {
+    type: "array",
+    maxItems: 10,
+    uniqueItems: true,
+    items: { type: "string", trim: true, lowercase: true }
   },
-
-  age: {
-    type: "number",
-    required: true
+  active: {
+    type: "boolean",
+    default: true
   }
-};
-
-app.post("/users", (req, res) => {
-  const result = guardPayload(req.body, userSchema);
-
-  if (!result.valid) {
-    return res.status(400).json({
-      success: false,
-      errors: result.errors
-    });
-  }
-
-  const validatedPayload = result.data;
-
-  return res.status(201).json({
-    success: true,
-    data: validatedPayload
-  });
 });
 
-app.listen(3000, () => {
-  console.log("🚀 Server running on http://localhost:3000");
-});
-```
-
----
-
-# 📘 API Reference
-
-## `guardPayload(payload, schema)`
-
-Validates an incoming payload against a schema.
-
-### 📥 `payload`
-
-The incoming data you want to validate.
-
-For Express applications:
-
-```js
-req.body
-```
-
-Example:
-
-```js
-guardPayload(req.body, schema);
-```
-
-### 📐 `schema`
-
-Defines the fields your API accepts and their expected types.
-
-Example:
-
-```js
-const schema = {
-  name: {
-    type: "string",
-    required: true
-  }
-};
-```
-
----
-
-# 📤 Return Value
-
-## ✅ Successful Validation
-
-```js
-{
-  valid: true,
-  data: {
-    // validated payload
+const result = guardPayload(
+  {
+    email: "  DEV@EXAMPLE.COM ",
+    age: 24,
+    role: "user",
+    profile: { displayName: "Dev" },
+    tags: [" Node.js ", "TypeScript"]
   },
-  errors: []
-}
-```
-
-You can safely continue using:
-
-```js
-result.data
-```
-
-## ❌ Failed Validation
-
-```js
-{
-  valid: false,
-  data: null,
-  errors: [
-    // validation errors
-  ]
-}
-```
-
-You can return these errors directly from your API:
-
-```js
-if (!result.valid) {
-  return res.status(400).json({
-    success: false,
-    errors: result.errors
-  });
-}
-```
-
----
-
-# ⚠️ Error Codes
-
-| Error Code           | Meaning                             |
-| -------------------- | ----------------------------------- |
-| 📦 `INVALID_PAYLOAD` | Payload is not a valid object       |
-| ❗ `REQUIRED_FIELD`   | A required field is missing         |
-| 🔍 `INVALID_TYPE`    | A field has an unexpected data type |
-| 🚫 `UNKNOWN_FIELD`   | A field isn't defined in the schema |
-
----
-
-# 💙 TypeScript Support
-
-`api-payload-guard` is written in TypeScript and ships with declaration files.
-
-You don't need to install separate `@types` packages.
-
-```ts
-import {
-  guardPayload,
-  type PayloadSchema
-} from "api-payload-guard";
-
-const schema: PayloadSchema = {
-  username: {
-    type: "string",
-    required: true
-  },
-
-  age: {
-    type: "number"
-  }
-};
-
-const payload = {
-  username: "john_doe",
-  age: 25
-};
-
-const result = guardPayload(payload, schema);
+  createUserSchema
+);
 
 if (result.valid) {
   console.log(result.data);
+  // email is normalized, tags are normalized, and active is true
 } else {
   console.log(result.errors);
 }
 ```
 
----
-
-# 💡 Common Use Cases
-
-You can use `api-payload-guard` for:
-
-* 🌐 REST API request bodies
-* 📝 Form submissions
-* 🪝 Webhook payloads
-* 🔗 Internal service payloads
-* 🚀 Express APIs
-* 📦 JSON input
-* ⚙️ Backend service boundaries
-* 🔐 Protecting application logic from unexpected input
-
----
-
-# 🆚 Without vs With Payload Guard
-
-### ❌ Without validation
+A successful result is a discriminated union:
 
 ```js
-app.post("/users", async (req, res) => {
-  const user = await User.create(req.body);
-
-  res.json(user);
-});
+{
+  valid: true,
+  data: { /* validated and normalized fields */ },
+  errors: []
+}
 ```
 
-Everything from the client is passed directly into your application.
+A failed result never exposes partial data:
 
-### ✅ With `api-payload-guard`
+```js
+{
+  valid: false,
+  data: null,
+  errors: [
+    {
+      field: "profile.website",
+      code: "INVALID_FORMAT",
+      expected: "url",
+      received: "string",
+      message: "profile.website must be a valid url"
+    }
+  ]
+}
+```
+
+## Schema reference
+
+Every field requires a `type`.
+
+| Option | Applies to | Purpose |
+| --- | --- | --- |
+| `required` | all | Reject an omitted or `undefined` value |
+| `nullable` | all | Allow `null` in addition to the declared type |
+| `default` | all | Static value or zero-argument factory used when missing |
+| `enum` | all | Allow only values in the supplied array |
+| `coerce` | primitives | Override global coercion for this field |
+| `validate` | all | Return `true`, `false`, or a custom error message |
+| `transform` | all | Transform a value before type and constraint validation |
+| `message` | all | One custom message or messages keyed by error code |
+| `minLength`, `maxLength` | string | Limit string length |
+| `pattern` | string | Match a `RegExp` or regular-expression string |
+| `format` | string | `email`, `url`, `uuid`, `iso-date`, or `iso-datetime` |
+| `trim`, `lowercase`, `uppercase` | string | Normalize the returned string |
+| `min`, `max` | number, integer | Inclusive numeric range |
+| `multipleOf` | number, integer | Require a numeric multiple |
+| `finite` | number, integer | Reject `NaN` and infinities by default; set `false` to allow |
+| `items` | array | Validate and transform every array item |
+| `minItems`, `maxItems` | array | Limit array length |
+| `uniqueItems` | array | Require structurally unique values |
+| `schema` | object | Validate a nested object |
+| `unknownFields` | object | Override unknown-field handling for one nested object |
+
+Supported `type` values are `string`, `number`, `integer`, `boolean`, `array`, `object`, `null`, and `any`.
+
+### Nested arrays and objects
+
+Rules can be nested to any reasonable depth:
+
+```js
+const schema = {
+  users: {
+    type: "array",
+    required: true,
+    items: {
+      type: "object",
+      schema: {
+        id: { type: "integer", required: true },
+        email: { type: "string", required: true, format: "email" }
+      }
+    }
+  }
+};
+```
+
+An invalid email in the second item is reported as `users[1].email`.
+
+### Coercion
+
+Coercion is disabled by default so validation stays predictable. Enable it globally or per field:
+
+```js
+guardPayload(payload, schema, { coerce: true });
+
+const schema = {
+  page: { type: "integer", coerce: true }
+};
+```
+
+Safe coercions include numeric and boolean strings such as `"42"`, `"true"`, and `"false"`, plus numbers or booleans converted to strings. Empty strings are never converted to numbers.
+
+### Unknown fields and sanitization
+
+Unknown fields are rejected by default:
+
+```js
+guardPayload(payload, schema, { unknownFields: "reject" });
+```
+
+Use `strip` to return only schema-defined fields, or `preserve` to keep additional fields:
+
+```js
+const result = guardPayload(
+  { name: "Ada", isAdmin: true },
+  { name: { type: "string" } },
+  { unknownFields: "strip" }
+);
+
+// result.data is { name: "Ada" }
+```
+
+The keys `__proto__`, `prototype`, and `constructor` are rejected in every mode.
+
+### Custom validation and messages
+
+```js
+const schema = {
+  password: {
+    type: "string",
+    minLength: 12,
+    validate: (value) =>
+      /[0-9]/.test(value) || "password must contain a number",
+    message: {
+      MIN_LENGTH: "Use at least 12 characters"
+    }
+  }
+};
+```
+
+Custom validators and transforms are synchronous. The callback context contains `path`, `root`, and `parent`.
+
+## Options
+
+```ts
+interface GuardOptions {
+  unknownFields?: "reject" | "strip" | "preserve";
+  abortEarly?: boolean;
+  coerce?: boolean;
+  maxDepth?: number;
+  maxErrors?: number;
+  errorMap?: (error: Readonly<ValidationError>) => string;
+}
+```
+
+- `unknownFields` defaults to `reject`.
+- `abortEarly` defaults to `false`.
+- `coerce` defaults to `false`.
+- `maxDepth` defaults to `32`.
+- `maxErrors` defaults to no limit.
+- `errorMap` can localize or rewrite messages while retaining the code and field.
+
+## API
+
+### `guardPayload(payload, schema, options?)`
+
+Returns `GuardResult<InferPayload<typeof schema>>`. This is the best choice for HTTP handlers because expected validation failures do not throw.
+
+### `defineSchema(schema)`
+
+An identity helper that preserves literal types for TypeScript inference.
+
+```ts
+import { defineSchema, guardPayload, type InferPayload } from "api-payload-guard";
+
+const schema = defineSchema({
+  email: { type: "string", required: true },
+  role: { type: "string", enum: ["user", "admin"] as const }
+});
+
+type UserPayload = InferPayload<typeof schema>;
+
+const result = guardPayload(input, schema);
+if (result.valid) {
+  result.data.email; // string
+  result.data.role;  // "user" | "admin" | undefined
+}
+```
+
+### `createPayloadGuard(schema, options?)`
+
+Creates a reusable guard for a route or event type. The schema configuration is checked once when the guard is created, and call-time options override the defaults. Treat the schema as immutable after creating the guard.
+
+```js
+import { createPayloadGuard } from "api-payload-guard";
+
+const validateUser = createPayloadGuard(userSchema, {
+  unknownFields: "strip"
+});
+
+const result = validateUser(req.body);
+```
+
+### `assertPayload(payload, schema, options?)`
+
+Returns validated data or throws `PayloadValidationError`, which contains an `errors` array.
+
+```js
+import {
+  assertPayload,
+  PayloadValidationError
+} from "api-payload-guard";
+
+try {
+  const data = assertPayload(input, schema);
+} catch (error) {
+  if (error instanceof PayloadValidationError) {
+    console.error(error.errors);
+  }
+}
+```
+
+## Express example
+
+No framework adapter is required:
 
 ```js
 app.post("/users", async (req, res) => {
-  const result = guardPayload(req.body, userSchema);
+  const result = guardPayload(req.body, createUserSchema, {
+    unknownFields: "strip"
+  });
 
   if (!result.valid) {
     return res.status(400).json({
-      errors: result.errors
+      error: "INVALID_REQUEST_BODY",
+      details: result.errors
     });
   }
 
   const user = await User.create(result.data);
-
-  res.json(user);
+  return res.status(201).json(user);
 });
 ```
 
-Now incoming data must pass your schema before being processed.
+The same pattern works with Fastify, Koa, Hono, Next.js route handlers, webhooks, queues, CLI input, and service boundaries.
 
----
+## Error codes
 
-# 🗺️ Roadmap
+| Group | Codes |
+| --- | --- |
+| Payload | `INVALID_PAYLOAD`, `REQUIRED_FIELD`, `INVALID_TYPE`, `UNKNOWN_FIELD`, `UNSAFE_KEY` |
+| Values | `INVALID_ENUM`, `CUSTOM_VALIDATION`, `TRANSFORM_FAILED`, `DEFAULT_FAILED` |
+| Strings | `MIN_LENGTH`, `MAX_LENGTH`, `PATTERN_MISMATCH`, `INVALID_FORMAT` |
+| Numbers | `NOT_FINITE`, `MINIMUM`, `MAXIMUM`, `MULTIPLE_OF` |
+| Arrays | `MIN_ITEMS`, `MAX_ITEMS`, `UNIQUE_ITEMS` |
+| Safety | `MAX_DEPTH`, `CIRCULAR_REFERENCE` |
 
-Future releases may include:
+Use `code` for application logic and `message` for display or logs. Payload values are deliberately omitted from errors to reduce accidental exposure of secrets.
 
-* 📏 `minLength` and `maxLength`
-* 🔢 Number `min` and `max`
-* 📧 Email validation
-* 🔤 Pattern validation
-* 🪆 Nested schemas
-* 🛠️ Custom validators
-* 🧹 Unknown-field `strip` mode
-* 🚀 Express middleware
-* ⚡ Additional framework integrations
-* 💙 Improved TypeScript type inference
+## Security scope
 
-> Roadmap items are planned features and are not part of the current release unless documented elsewhere as available.
+Payload validation is one layer of API security. Keep authorization, authentication, output encoding, rate limiting, database constraints, and secret handling in place. See [SECURITY.md](./SECURITY.md) for vulnerability reporting.
 
----
+## Compatibility
 
-# 🤝 Contributing
+- Node.js 18 or newer
+- ESM (`import`) packages
+- JavaScript and TypeScript
+- No runtime dependencies
 
-Contributions are welcome! 🎉
+## Contributing
 
-You can contribute by:
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](./CONTRIBUTING.md) before submitting changes.
 
-* 🐛 Reporting bugs
-* 💡 Suggesting new features
-* 🛠️ Improving the code
-* 📖 Improving documentation
-* 🧪 Adding test cases
+## License
 
----
-
-# 🔐 Security
-
-`api-payload-guard` helps validate the shape of incoming payloads, but payload validation should be only one layer of your application's security.
-
-Applications should still implement appropriate:
-
-* 🔑 Authentication
-* 🛂 Authorization
-* 🧼 Data sanitization
-* 🚦 Rate limiting
-* 🗄️ Database security
-* 🔒 HTTPS
-
----
-
-# 🎯 Design Philosophy
-
-The goal is simple:
-
-> 🛡️ **Guard the API boundary without unnecessary complexity.**
-
-`api-payload-guard` aims to remain small, predictable, easy to understand, and easy to integrate.
-
----
-
-# 📜 License
-
-MIT License
-
----
-
-## ⭐ Support
-
-If `api-payload-guard` helps your project:
-
-* ⭐ Star the project on GitHub
-* 📦 Use it in your Node.js APIs
-* 🐛 Report issues
-* 💡 Suggest improvements
-* 🤝 Contribute to the project
-
----
-
-**🛡️ Validate early. Reject unexpected data. Protect your API boundary.**
+[MIT](./LICENSE)

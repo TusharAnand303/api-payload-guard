@@ -1,11 +1,26 @@
-export { guardPayload } from "./guardPayload.js";
+export {
+  createPayloadGuard,
+  defineSchema,
+  guardPayload,
+} from "./guardPayload.js";
+export { assertPayload, PayloadValidationError } from "./assertPayload.js";
 
 export type {
-  FieldType,
+  CompiledGuard,
+  CustomValidator,
   FieldRule,
-  PayloadSchema,
-  ValidationError,
+  FieldType,
+  GuardFailure,
+  GuardOptions,
   GuardResult,
   GuardSuccess,
-  GuardFailure,
+  InferField,
+  InferPayload,
+  PayloadSchema,
+  StringFormat,
+  UnknownFieldsMode,
+  ValidationContext,
+  ValidationError,
+  ValidationErrorCode,
+  ValueTransformer,
 } from "./types.js";
